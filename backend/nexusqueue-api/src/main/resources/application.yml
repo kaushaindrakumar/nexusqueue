@@ -1,0 +1,60 @@
+spring:
+  data:
+    redis:
+      host: ${NEXUS_REDIS:localhost}
+      timeout: 2s
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+  mvc:
+    problemdetails:
+      enabled: true
+  task:
+    scheduling:
+      pool:
+        size: 2
+  datasource:
+    url: ${NEXUS_DB_URL:jdbc:postgresql://localhost:5432/nexusqueue}
+    username: ${NEXUS_DB_USER:nexusqueue}
+    password: ${NEXUS_DB_PASSWORD}
+  flyway:
+    connect-retries: 10
+  kafka:
+    bootstrap-servers: ${NEXUS_KAFKA:localhost:9092}
+    producer:
+      acks: all
+      properties:
+        enable.idempotence: true
+        max.block.ms: 5000
+    consumer:
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      max-poll-records: 1
+      properties:
+        max.poll.interval.ms: 420000
+    listener:
+      ack-mode: record
+  lifecycle:
+    timeout-per-shutdown-phase: 35s
+server:
+  shutdown: graceful
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,prometheus
+  server:
+    port: ${NEXUS_MANAGEMENT_PORT:9090}
+logging:
+  structured:
+    format:
+      console: logstash
+nexus:
+  demo-enabled: ${NEXUS_DEMO_ENABLED:false}
+  jwt-secret: ${NEXUS_JWT_SECRET}
+  cors-origins: ${NEXUS_CORS_ORIGINS:http://localhost:5173}
+  worker-stale-seconds: ${NEXUS_WORKER_STALE_SECONDS:20}
+  partitions: ${NEXUS_PARTITIONS:3}
+  admin-email: ${NEXUS_ADMIN_EMAIL:}
+  admin-password: ${NEXUS_ADMIN_PASSWORD:}

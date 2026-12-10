@@ -1,0 +1,14 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <parent><groupId>com.kaushaindra.nexusqueue</groupId><artifactId>nexusqueue</artifactId><version>1.0.0</version></parent>
+  <artifactId>nexusqueue-integration</artifactId>
+  <dependencies>
+    <dependency><groupId>com.kaushaindra.nexusqueue</groupId><artifactId>nexusqueue-api</artifactId><version>1.0.0</version><scope>test</scope></dependency>
+    <dependency><groupId>com.kaushaindra.nexusqueue</groupId><artifactId>nexusqueue-worker</artifactId><version>1.0.0</version><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.springframework.kafka</groupId><artifactId>spring-kafka-test</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>io.zonky.test</groupId><artifactId>embedded-postgres</artifactId><version>2.2.3</version><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>postgresql</artifactId><scope>test</scope></dependency>
+    <dependency><groupId>org.testcontainers</groupId><artifactId>kafka</artifactId><scope>test</scope></dependency>
+  </dependencies>
+</project>

@@ -1,0 +1,138 @@
+{
+  "title": "NexusQueue",
+  "uid": "nexusqueue",
+  "schemaVersion": 39,
+  "time": {
+    "from": "now-1h",
+    "to": "now"
+  },
+  "refresh": "10s",
+  "panels": [
+    {
+      "id": 1,
+      "title": "Queue backlog",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "nexus-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max(nexus_queue_backlog)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Active workers",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "nexus-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "max(nexus_workers_active)",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Submissions per second",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "nexus-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(nexus_tasks_submitted_total[5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Execution outcomes per second",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "nexus-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum by (status) (rate(nexus_tasks_execution_total[5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Mean API latency (seconds)",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "nexus-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_sum{job=\"nexusqueue-api\"}[5m])) / sum(rate(http_server_requests_seconds_count{job=\"nexusqueue-api\"}[5m]))",
+          "refId": "A"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "API error rate",
+      "type": "timeseries",
+      "datasource": {
+        "uid": "nexus-prometheus",
+        "type": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(http_server_requests_seconds_count{job=\"nexusqueue-api\",status=~\"5..\"}[5m])) / sum(rate(http_server_requests_seconds_count{job=\"nexusqueue-api\"}[5m]))",
+          "refId": "A"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,158 @@
+name: nexusqueue
+x-runtime: &runtime
+  NEXUS_DB_URL: jdbc:postgresql://postgres:5432/nexusqueue
+  NEXUS_DB_USER: nexusqueue
+  NEXUS_DB_PASSWORD: ${NEXUS_DB_PASSWORD:?Copy .env.example to .env and configure it}
+  NEXUS_KAFKA: kafka:9092
+  NEXUS_DEMO_ENABLED: ${NEXUS_DEMO_ENABLED:-false}
+  NEXUS_MANAGEMENT_PORT: 9090
+services:
+  postgres:
+    image: postgres:16.15-alpine
+    environment:
+      POSTGRES_DB: nexusqueue
+      POSTGRES_USER: nexusqueue
+      POSTGRES_PASSWORD: ${NEXUS_DB_PASSWORD:?Database password required}
+    volumes:
+      - postgres:/var/lib/postgresql/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "nexusqueue", "-d", "nexusqueue"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  kafka:
+    image: apache/kafka:4.1.2
+    environment:
+      CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: PLAINTEXT:PLAINTEXT,CONTROLLER:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "false"
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_HEAP_OPTS: -Xms256m -Xmx512m
+    volumes:
+      - kafka:/var/lib/kafka/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "/opt/kafka/bin/kafka-broker-api-versions.sh", "--bootstrap-server", "localhost:9092"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  redis:
+    image: redis:7.4.8-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  api:
+    build:
+      context: backend
+      args:
+        MODULE: api
+    restart: unless-stopped
+    environment:
+      <<: *runtime
+      NEXUS_REDIS: redis
+      NEXUS_JWT_SECRET: ${NEXUS_JWT_SECRET:?JWT secret required}
+      NEXUS_ADMIN_EMAIL: ${NEXUS_ADMIN_EMAIL:-}
+      NEXUS_ADMIN_PASSWORD: ${NEXUS_ADMIN_PASSWORD:-}
+      NEXUS_WORKER_STALE_SECONDS: ${NEXUS_WORKER_STALE_SECONDS:-20}
+      NEXUS_PARTITIONS: ${NEXUS_PARTITIONS:-3}
+      SERVER_FORWARD_HEADERS_STRATEGY: native
+    depends_on:
+      postgres: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+      redis: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  worker:
+    build:
+      context: backend
+      args:
+        MODULE: worker
+    restart: unless-stopped
+    deploy:
+      replicas: ${NEXUS_WORKER_REPLICAS:-1}
+    stop_grace_period: 40s
+    environment:
+      <<: *runtime
+      NEXUS_WORKER_HIGH: ${NEXUS_WORKER_HIGH:-2}
+      NEXUS_WORKER_NORMAL: ${NEXUS_WORKER_NORMAL:-1}
+      NEXUS_WORKER_LOW: ${NEXUS_WORKER_LOW:-1}
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "curl", "--fail", "--silent", "http://localhost:9090/actuator/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  frontend:
+    build:
+      context: frontend
+    ports:
+      - "127.0.0.1:8080:80"
+    restart: unless-stopped
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  prometheus:
+    image: prom/prometheus:v3.5.1
+    restart: unless-stopped
+    volumes:
+      - ./infrastructure/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus:/prometheus
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:9090/-/healthy"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+  grafana:
+    image: grafana/grafana:12.3.8
+    restart: unless-stopped
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${NEXUS_GRAFANA_PASSWORD:?Grafana password required}
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    ports:
+      - "127.0.0.1:3000:3000"
+    volumes:
+      - grafana:/var/lib/grafana
+      - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./infrastructure/grafana/dashboards:/var/lib/nexusqueue-dashboards:ro
+    depends_on:
+      prometheus: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/api/health"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 15s
+volumes:
+  postgres:
+  kafka:
+  prometheus:
+  grafana:

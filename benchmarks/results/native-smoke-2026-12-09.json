@@ -1,0 +1,28 @@
+{
+  "workload": {
+    "count": 20,
+    "client_concurrency": 2,
+    "failures_per_task": 0
+  },
+  "host": {
+    "platform": "Windows-11-10.0.26200-SP0",
+    "logical_cpus": 20
+  },
+  "accepted": 20,
+  "completed": 20,
+  "submission_errors": 0,
+  "failed": 0,
+  "still_pending": 0,
+  "submission_requests_per_second": 90.51,
+  "observed_completion_per_second": 15.95,
+  "submission_latency_ms": {
+    "p50": 22.42,
+    "p95": 30.77,
+    "p99": 35.07
+  },
+  "observed_completion_latency_ms": {
+    "p50": 757.63,
+    "p95": 1129.25,
+    "p99": 1168.06
+  }
+}
