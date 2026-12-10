@@ -1,6 +1,6 @@
 package com.kaushaindra.nexusqueue.shared;
 
-import com.fasterxml.jackson.databind.JsonNode;
+import tools.jackson.databind.JsonNode;
 import org.apache.commons.csv.CSVFormat;
 import java.io.IOException;
 import java.math.BigDecimal;
@@ -26,7 +26,8 @@ public final class TaskHandlers {
             case "CHECKSUM" -> requireText(payload, "content");
             case "CSV" -> requireText(payload, "csv");
             case "REPORT" -> {
-                if (!payload.path("data").isContainerNode()) {
+                var data = payload.path("data");
+                if (!data.isObject() && !data.isArray()) {
                     throw new IllegalArgumentException("Report data must be a JSON object or array");
                 }
             }

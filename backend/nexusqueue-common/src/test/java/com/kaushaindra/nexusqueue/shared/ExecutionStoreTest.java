@@ -1,6 +1,6 @@
 package com.kaushaindra.nexusqueue.shared;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.ObjectMapper;
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
@@ -28,7 +28,7 @@ class ExecutionStoreTest {
         Flyway.configure().dataSource(source).load().migrate();
         db = JdbcClient.create(source);
         tx = new TransactionTemplate(new DataSourceTransactionManager(source));
-        store = new ExecutionStore(db, new ObjectMapper().findAndRegisterModules());
+        store = new ExecutionStore(db, tools.jackson.databind.json.JsonMapper.builder().findAndAddModules().build());
         db.sql("INSERT INTO users (id, name, email, password_hash) VALUES (?, 'Test user', 'test@example.invalid', 'unused')")
                 .param(OWNER).update();
         db.sql("INSERT INTO workers (id, instance_name, concurrency) VALUES (?, 'test', 2)").param(WORKER).update();

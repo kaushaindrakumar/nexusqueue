@@ -1,18 +1,18 @@
 package com.kaushaindra.nexusqueue.integration;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.kaushaindra.nexusqueue.api.ApiApplication;
 
 import io.zonky.test.db.postgres.embedded.EmbeddedPostgres;
 import org.junit.jupiter.api.*;
 import org.springframework.boot.builder.SpringApplicationBuilder;
-import org.springframework.boot.web.context.WebServerApplicationContext;
+import org.springframework.boot.web.server.context.WebServerApplicationContext;
 import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.kafka.test.EmbeddedKafkaKraftBroker;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.PostgreSQLContainer;
+import org.testcontainers.postgresql.PostgreSQLContainer;
 import org.testcontainers.kafka.KafkaContainer;
 import org.testcontainers.lifecycle.Startables;
 
@@ -34,10 +34,12 @@ class StackTest {
     private static ProcessBuilder workerLauncher;
     private static EmbeddedPostgres nativeDb;
     private static EmbeddedKafkaKraftBroker nativeKafka;
-    private static PostgreSQLContainer<?> postgres;
+    private static PostgreSQLContainer postgres;
     private static KafkaContainer kafka;
     private static GenericContainer<?> redis;
     private static String root;
+    private static int apiMetricsPort;
+    private static int workerMetricsPort;
 
     @BeforeAll static void start() throws Exception {
         String jdbc;
@@ -58,7 +60,7 @@ class StackTest {
             redisHost = "127.0.0.1";
             redisPort = Integer.parseInt(nativeRedisPort);
         } else {
-            postgres = new PostgreSQLContainer<>("postgres:16.15-alpine");
+            postgres = new PostgreSQLContainer("postgres:16.15-alpine");
             kafka = new KafkaContainer("apache/kafka:4.1.2");
             redis = new GenericContainer<>("redis:7.4.8-alpine").withExposedPorts(6379);
             Startables.deepStart(postgres, kafka, redis).join();
@@ -81,8 +83,14 @@ class StackTest {
         common.put("logging.level.org.apache.kafka", "WARN");
         common.put("logging.level.kafka", "WARN");
 
+        apiMetricsPort = availablePort();
+        do {
+            workerMetricsPort = availablePort();
+        } while (workerMetricsPort == apiMetricsPort);
         api = new SpringApplicationBuilder(ApiApplication.class).properties(common).run(
                 "--server.port=" + configuredPort,
+                "--management.server.port=" + apiMetricsPort,
+                "--management.endpoints.web.exposure.include=health,prometheus",
                 "--spring.mvc.problemdetails.enabled=true",
                 "--spring.data.redis.host=" + redisHost,
                 "--spring.data.redis.port=" + redisPort,
@@ -96,7 +104,7 @@ class StackTest {
                 System.getProperty("os.name").startsWith("Windows") ? "java.exe" : "java");
         var workerJar = java.nio.file.Path.of("..", "nexusqueue-worker", "target", "nexusqueue-worker-1.0.0-exec.jar");
         workerLauncher = new ProcessBuilder(javaBinary.toString(), "-jar", workerJar.toString(),
-                "--server.port=0", "--management.server.port=0", "--logging.level.org.apache.kafka=WARN",
+                "--server.port=0", "--management.server.port=" + workerMetricsPort, "--logging.level.org.apache.kafka=WARN",
                 "--nexus.worker.group=integration-workers",
                 "--spring.kafka.consumer.properties.session.timeout.ms=10000",
                 "--spring.kafka.consumer.properties.heartbeat.interval.ms=2000").redirectErrorStream(true)
@@ -108,6 +116,17 @@ class StackTest {
             assertThat(worker.isAlive()).isTrue();
             assertThat(api.getBean(JdbcClient.class).sql("SELECT count(*) FROM workers").query(Long.class).single()).isPositive();
         });
+    }
+
+    private static int availablePort() throws java.io.IOException {
+        try (var socket = new java.net.ServerSocket(0, 1, java.net.InetAddress.getLoopbackAddress())) {
+            return socket.getLocalPort();
+        }
+    }
+
+    private static HttpResponse<String> get(String url) throws Exception {
+        return HTTP.send(HttpRequest.newBuilder(URI.create(url)).timeout(Duration.ofSeconds(5)).GET().build(),
+                HttpResponse.BodyHandlers.ofString());
     }
 
     @AfterAll static void stop() throws Exception {
@@ -124,6 +143,19 @@ class StackTest {
     }
 
     @Test void authenticatesSchedulesExecutesAndReplaysOverRealInfrastructure() throws Exception {
+        var apiOrigin = root.substring(0, root.length() - BASE.length());
+        var openApi = body(get(apiOrigin + "/v3/api-docs"), 200);
+        assertThat(openApi.path("paths").has("/api/v1/tasks")).isTrue();
+        assertThat(get(apiOrigin + "/swagger-ui/index.html").statusCode()).isEqualTo(200);
+        for (int port : new int[]{apiMetricsPort, workerMetricsPort}) {
+            await().atMost(Duration.ofSeconds(15)).untilAsserted(() -> {
+                var health = body(get("http://127.0.0.1:" + port + "/actuator/health"), 200);
+                assertThat(health.path("status").asText()).isEqualTo("UP");
+                var metrics = get("http://127.0.0.1:" + port + "/actuator/prometheus");
+                assertThat(metrics.statusCode()).isEqualTo(200);
+                assertThat(metrics.body()).contains("jvm_memory_used_bytes");
+            });
+        }
         var unauthorized = call("GET", "/tasks", "", null);
         assertThat(unauthorized.statusCode()).isEqualTo(401);
         assertThat(unauthorized.headers().firstValue("X-Correlation-ID")).isPresent();
@@ -146,6 +178,12 @@ class StackTest {
         var accepted = body(call("POST", "/tasks", firstToken, scheduled, "integration-task"), 202);
         String id = accepted.path("id").asText();
         assertThat(accepted.path("status").asText()).isEqualTo("SCHEDULED");
+        String boot3Submission = """
+                {"name":"CHECKSUM","type":"CHECKSUM","payload":{"content":"abc"},"priority":"NORMAL","scheduledAt":"%s","maxAttempts":1,"timeoutSeconds":10}
+                """.strip().formatted(scheduled.get("scheduledAt"));
+        assertThat(api.getBean(JdbcClient.class).sql("SELECT request_hash FROM tasks WHERE id = ?")
+                .param(UUID.fromString(id)).query(String.class).single())
+                .isEqualTo(com.kaushaindra.nexusqueue.shared.TaskHandlers.digest(boot3Submission));
         assertThat(body(call("POST", "/tasks", firstToken, scheduled, "integration-task"), 202).path("id").asText()).isEqualTo(id);
         assertThat(call("GET", "/tasks/" + id, otherToken, null).statusCode()).isEqualTo(404);
 

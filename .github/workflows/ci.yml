@@ -61,6 +61,25 @@ jobs:
           } > .env
           docker compose config --quiet
           docker compose up --build -d --wait --wait-timeout 360
+      - name: Verify Prometheus scrapes and Grafana provisioning
+        run: |
+          set -a
+          source .env
+          set +a
+          for attempt in $(seq 1 12); do
+            if curl --fail --silent --user "admin:$NEXUS_GRAFANA_PASSWORD" \
+                'http://127.0.0.1:3000/api/datasources/proxy/uid/nexus-prometheus/api/v1/query?query=up' \
+                | jq -e '[.data.result[] | select(.value[1] == "1") | .metric.job]
+                  | index("nexusqueue-api") != null and index("nexusqueue-worker") != null' >/dev/null; then
+              curl --fail --silent --user "admin:$NEXUS_GRAFANA_PASSWORD" \
+                'http://127.0.0.1:3000/api/dashboards/uid/nexusqueue' \
+                | jq -e '.meta.provisioned == true and .dashboard.uid == "nexusqueue"' >/dev/null
+              exit 0
+            fi
+            sleep 5
+          done
+          docker compose ps
+          exit 1
       - name: Run Playwright against Compose
         working-directory: frontend
         run: |

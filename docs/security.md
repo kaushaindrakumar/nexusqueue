@@ -6,4 +6,4 @@ Local Compose binds the console and Grafana to loopback. PostgreSQL, Redis, Kafk
 
 Redis rate limits registration and login for each client address with an atomic increment and expiration. Authentication requests fail closed if Redis is unavailable. Handler errors are sanitized before persistence, and downloads use task ownership checks and fixed filenames. Payloads remain visible to owners and administrators. Avoid putting credentials in them.
 
-Enable the failure handler only in development. Review dependency scanning results before release. The selected Spring Boot 3.5 line requires commercial extended support for continued vendor updates.
+Enable the failure handler only in development. Review dependency scanning results before release. The Boot 4.1.3 candidate resolves both Spring MVC advisories through Spring Framework 7.0.11. The previous Boot 3.5 baseline requires commercial extended support for those fixes. Review the [release audit](release-audit.md) before publishing either branch.

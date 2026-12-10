@@ -1,8 +1,8 @@
 package com.kaushaindra.nexusqueue.shared;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,12 +37,12 @@ public class ExecutionStore {
     public String encode(Object value) {
         try {
             return json.writeValueAsString(value);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             throw new IllegalStateException("Could not encode task data", exception);
         }
     }
 
-    public JsonNode decode(String value) throws JsonProcessingException {
+    public JsonNode decode(String value) throws JacksonException {
         return json.readTree(value);
     }
 

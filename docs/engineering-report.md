@@ -1,14 +1,27 @@
 # NexusQueue release-readiness report
 
-**Audit date** December 9, 2026
+**Audit dates** December 9–10, 2026
 
 **Baseline** `6020b3c`
 
 **Owner and maintainer** Kaushaindra Kumar
 
-The existing implementation was reviewed and retained. Local verification supports a recruiter demo. Public release remains gated on Docker-backed verification, Spring remediation, and publishing approval.
+The existing implementation was reviewed and retained. Local verification supports a recruiter demo. The local Boot 4 candidate passed native regression. Public release still requires Docker-backed verification, Git author privacy review, and publishing approval.
 
-## Verification
+## Spring Boot 4 candidate
+
+On December 10 the separate branch evaluated Spring Boot 4.1.3, Spring Framework 7.0.11, and springdoc 3.1.1. The code retains the existing APIs, task model, and database migration. The native suite verified the existing request fingerprint, generated OpenAPI documentation, Swagger UI, and both Actuator health and Prometheus endpoints.
+
+| Check | Candidate result |
+| --- | --- |
+| Backend build and tests | Maven verify passed with 9 handler and persistence tests and 1 native full-stack scenario. |
+| Frontend and browser | TypeScript, ESLint, build, 5 Vitest tests, and 4 Playwright scenarios passed. npm audit reported zero findings. |
+| Spring advisories and secrets | An all-severity Trivy workspace scan resolved spring-webmvc 7.0.11 and reported zero vulnerability or secret findings. Both named CVEs are covered by this Framework version. |
+| Native monitoring | Prometheus 3.5.1 scraped both management endpoints. Grafana 12.3.8 returned both targets as up through the provisioned Prometheus data source and loaded the provisioned NexusQueue dashboard. The smoke test used temporary loopback targets and local provisioning paths. |
+| Compose and CI | The standalone CLI validated all eight service definitions. actionlint passed. Container startup and the Docker-backed GitHub Actions run remain unverified. |
+| Git author metadata | The initial commit retains a non-no-reply address. The prior audit commit and the candidate use the maintainer's GitHub no-reply identity. |
+
+## December 9 baseline verification
 
 | Check | Result |
 | --- | --- |
@@ -34,8 +47,8 @@ The screenshots came from the running native test stack with synthetic test-acco
 ## Findings and release gates
 
 - Administrator changes now lock both account rows and recheck the actor inside the transaction. The integration suite checked role boundaries and the browser exercised an administrator role update. The two-administrator race was reviewed against the SQL locking sequence.
-- The required Spring MVC features in the two advisories are absent from the application configuration. The scanner still reports both dependency findings. A same-line patched build requires enterprise access. A public Boot 4 migration requires its own full verification. [Source review and official advisories](release-audit.md)
-- PostgreSQL, Kafka, Redis, API, worker and frontend passed natively. Their container startup and health checks, the Docker-backed Testcontainers path, Prometheus scraping, Grafana provisioning, and GitHub Actions execution remain pending.
+- The Boot 3 baseline remains affected by the two Spring MVC dependency findings. The verified Boot 4 candidate uses the public patched Framework train. [Source review and official advisories](release-audit.md)
+- PostgreSQL, Kafka, Redis, API, worker and frontend passed natively. The native Prometheus and Grafana smoke passed. Compose container startup, health checks, DNS discovery and provisioning mounts, Docker-backed Testcontainers, and GitHub Actions execution remain pending.
 - GitHub profile references were checked against the public maintainer profile. LinkedIn uses the supplied profile URL consistently. The profile could not be independently viewed during this audit. Review Git author metadata before public publication, with any history changes handled separately.
 
 ## Benchmark
@@ -45,7 +58,7 @@ See [measurements and workload boundaries](../benchmarks/results/README.md). The
 ## Recommended publication order
 
 1. On a Docker-capable runner, run the Compose and Testcontainers workflows and check all eight services, including the live Grafana dashboard.
-2. Validate a supported Spring remediation and rerun the security gate.
+2. Run the unchanged security gate on the Docker-backed CI runner before accepting the Boot 4 candidate.
 3. Review author privacy and confirm the remote and public profile links. Obtain approval before any push or `v1.0.0` release.
 
 Setup commands and portfolio material are in the [README](../README.md).

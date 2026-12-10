@@ -1,6 +1,6 @@
 # NexusQueue
 
-NexusQueue schedules background jobs and tracks each execution attempt. Submit a checksum, CSV analysis, or report through the console or REST API, then follow it through the queue to its result.
+NexusQueue schedules background jobs and tracks each execution attempt. The API and worker use Java 21 and Spring Boot 4.1.3. Submit a checksum, CSV analysis, or report through the console or REST API, then follow it through the queue to its result.
 
 **Owner and maintainer**
 
@@ -71,4 +71,4 @@ The Maven integration profile uses Testcontainers by default. It also supports a
 - [Interview guide](docs/interview-guide.md) and [career profile](docs/career-profile.md)
 - [Deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [architecture decisions](docs/adr/README.md), [changelog](CHANGELOG.md), and [license](LICENSE)
 
-The portfolio demonstrates the native local workflow. Release readiness still depends on Docker-backed verification, a supported Spring remediation path, and publishing approval.
+The portfolio demonstrates the native local workflow. The Boot 4 candidate passed native regression, a Prometheus and Grafana smoke test, and the dependency scan. Public release still requires Docker-backed verification, a review of the historical Git author address, and publishing approval.

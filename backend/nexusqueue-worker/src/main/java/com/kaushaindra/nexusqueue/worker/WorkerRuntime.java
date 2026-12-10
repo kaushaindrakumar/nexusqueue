@@ -1,7 +1,7 @@
 package com.kaushaindra.nexusqueue.worker;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.ObjectMapper;
 import com.kaushaindra.nexusqueue.shared.ExecutionStore;
 import com.kaushaindra.nexusqueue.shared.TaskHandlers;
 import io.micrometer.core.instrument.MeterRegistry;
@@ -70,7 +70,7 @@ class WorkerRuntime {
         ExecutionStore.Event event;
         try {
             event = json.readValue(payload, ExecutionStore.Event.class);
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             LOG.warn("Discarded malformed execution event");
             return;
         }
@@ -112,7 +112,7 @@ class WorkerRuntime {
             message = retryable ? "Development handler requested a retry" :
                     cause instanceof IllegalArgumentException || cause instanceof IOException
                             ? "Handler rejected the task payload" : "Handler execution failed";
-        } catch (JsonProcessingException exception) {
+        } catch (JacksonException exception) {
             error = "INVALID_PAYLOAD";
             message = "Stored task payload could not be parsed";
         } catch (RejectedExecutionException exception) {

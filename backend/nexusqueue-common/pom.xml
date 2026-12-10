@@ -3,6 +3,7 @@
   <parent><groupId>com.kaushaindra.nexusqueue</groupId><artifactId>nexusqueue</artifactId><version>1.0.0</version></parent>
   <artifactId>nexusqueue-common</artifactId>
   <dependencies>
+    <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-flyway</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-jdbc</artifactId></dependency>
     <dependency><groupId>org.springframework.boot</groupId><artifactId>spring-boot-starter-json</artifactId></dependency>
     <dependency><groupId>org.flywaydb</groupId><artifactId>flyway-database-postgresql</artifactId></dependency>

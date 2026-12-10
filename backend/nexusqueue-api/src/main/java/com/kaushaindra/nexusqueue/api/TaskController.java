@@ -1,7 +1,7 @@
 package com.kaushaindra.nexusqueue.api;
 
-import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.ObjectMapper;
 import com.kaushaindra.nexusqueue.shared.TaskHandlers;
 import io.micrometer.core.instrument.MeterRegistry;
 import jakarta.servlet.http.HttpServletRequest;
@@ -25,8 +25,10 @@ class TaskController {
     enum Priority { HIGH, NORMAL, LOW }
     enum State { PENDING, SCHEDULED, QUEUED, RUNNING, RETRYING, COMPLETED, FAILED, CANCELLED, DEAD_LETTERED }
 
+    @com.fasterxml.jackson.annotation.JsonPropertyOrder({"name", "type", "payload", "priority", "scheduledAt", "maxAttempts", "timeoutSeconds"})
     record Submission(@NotBlank @Size(max = 150) String name, @NotBlank @Size(max = 32) String type,
-                      @NotNull JsonNode payload, @NotNull Priority priority, Instant scheduledAt,
+                      @NotNull JsonNode payload, @NotNull Priority priority,
+                      @com.fasterxml.jackson.annotation.JsonFormat(shape = com.fasterxml.jackson.annotation.JsonFormat.Shape.STRING) Instant scheduledAt,
                       @Min(1) @Max(10) int maxAttempts, @Min(1) @Max(300) int timeoutSeconds) {}
     record Receipt(UUID id, String status, String statusUrl) {}
     record Existing(UUID id, String status, String requestHash) {}
@@ -55,7 +57,7 @@ class TaskController {
     @Transactional
     ResponseEntity<Receipt> submit(@Valid @RequestBody Submission task, Authentication actor,
             @RequestHeader(value = "Idempotency-Key", required = false) String key, HttpServletRequest request)
-            throws com.fasterxml.jackson.core.JsonProcessingException {
+            throws tools.jackson.core.JacksonException {
         TaskHandlers.validate(task.type(), task.payload(), demo);
         if (key != null && (key.isBlank() || key.length() > 128)) throw new IllegalArgumentException("Invalid idempotency key");
         UUID owner = owner(actor);
@@ -131,7 +133,7 @@ class TaskController {
                     for (String key : List.of("payload", "result")) {
                         if (row.get(key) != null) {
                             try { row.put(key, json.readTree(row.get(key).toString())); }
-                            catch (com.fasterxml.jackson.core.JsonProcessingException exception) { throw new IllegalStateException(exception); }
+                            catch (tools.jackson.core.JacksonException exception) { throw new IllegalStateException(exception); }
                         }
                     }
                     return row;

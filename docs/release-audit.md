@@ -23,9 +23,13 @@ Audited the Java REST and worker modules, PostgreSQL schema and queries, fronten
 
 Spring lists Framework 6.2.20 as enterprise-only for these fixes and 7.0.9 as the first public fixed release. Maven Central returned HTTP 404 for 6.2.20 and 6.2.21, and HTTP 200 for 7.0.9, 7.0.11 and 7.1.0. Boot 3.5.16 is the last OSS 3.5 release and uses Framework 6.2.19. Public Boot 4.0.10 and 4.1.3 manage Framework 7.0.11, and Boot 4.2.0 manages Framework 7.1.0. A Boot 4 migration must revalidate Spring Security, Kafka, Jackson, persistence, and springdoc 3.x compatibility together. An isolated Framework 7 override beneath Boot 3 was not treated as compatible. No security findings were suppressed. [CVE-2026-47884](https://spring.io/security/cve-2026-47884/) · [CVE-2026-47890](https://spring.io/security/cve-2026-47890/) · [Boot 3.5 OSS support announcement](https://spring.io/blog/2026/06/25/spring-boot-3-5-16-available-now/) · [springdoc compatibility](https://springdoc.org/#what-is-the-compatibility-matrix-of-springdoc-openapi-with-spring-boot)
 
+## Migration result
+
+The local candidate uses Spring Boot 4.1.3, Spring Framework 7.0.11, and springdoc 3.1.1. The native integration suite passed with persisted task results, legacy request hash compatibility, an active worker, Swagger documentation, and both actuator metrics endpoints. An all-severity Trivy scan resolved spring-webmvc 7.0.11 and reported neither advisory. The Docker runtime and the publication decision remain separate gates. [Engineering report](engineering-report.md)
+
 ## Publishing checklist
 
 - Use a Docker-capable runner to build from a fresh checkout, confirm every service is healthy, submit a job at the nginx entry point, and check Prometheus targets and the Grafana dashboard.
-- Test an enterprise-supported 3.5/6.2 patch or an OSS Boot 4 migration on an isolated branch. Run the complete suite and dependency scan again before changing the release baseline.
+- Run the Docker-backed suite and dependency gate against the verified Boot 4 candidate before changing the release baseline.
 - Review visible Git author metadata and use a GitHub no-reply identity if appropriate. Confirm the public repository coordinates and maintainer links.
 - Request approval before pushing the repository or creating a release.
