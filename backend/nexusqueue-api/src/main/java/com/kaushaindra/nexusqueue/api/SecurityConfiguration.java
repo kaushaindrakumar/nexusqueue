@@ -10,6 +10,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.core.Ordered;
 
 import org.springframework.security.authentication.AbstractAuthenticationToken;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -103,8 +105,8 @@ class SecurityConfiguration {
         response.getWriter().write("{\"status\":" + status + ",\"title\":\"" + title + "\"}");
     }
 
-    @Bean OncePerRequestFilter correlation() {
-        return new OncePerRequestFilter() {
+    @Bean FilterRegistrationBean<OncePerRequestFilter> correlation() {
+        OncePerRequestFilter filter = new OncePerRequestFilter() {
             @Override protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,
                                                     FilterChain chain) throws ServletException, IOException {
                 UUID id;
@@ -120,5 +122,8 @@ class SecurityConfiguration {
                 }
             }
         };
+        var registration = new FilterRegistrationBean<>(filter);
+        registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
+        return registration;
     }
 }

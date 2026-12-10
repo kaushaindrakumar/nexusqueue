@@ -151,6 +151,13 @@ class OperationsController {
     void role(@PathVariable UUID id, @jakarta.validation.Valid @RequestBody RoleChange body, Authentication actor) {
         UUID admin = TaskController.owner(actor);
         if (id.equals(admin)) throw TaskController.conflict("Administrators cannot change their own role");
+        // Lock actor and target in a consistent order and recheck the actor after any concurrent change.
+        var locked = db.sql("SELECT id FROM users WHERE id IN (?, ?) ORDER BY id FOR UPDATE")
+                .params(admin, id).query(UUID.class).list();
+        if (!locked.contains(id)) throw TaskController.missing();
+        boolean authorized = db.sql("SELECT EXISTS (SELECT 1 FROM users WHERE id = ? AND enabled AND role = 'ADMIN')")
+                .param(admin).query(Boolean.class).single();
+        if (!authorized) throw new org.springframework.web.server.ResponseStatusException(HttpStatus.FORBIDDEN, "Administrator access required");
         if (db.sql("UPDATE users SET role = ?, updated_at = now() WHERE id = ?")
                 .params(body.role().name(), id).update() == 0) throw TaskController.missing();
         db.sql("""

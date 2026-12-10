@@ -111,7 +111,7 @@ export function App() {
         <Route path="/admin" element={admin ? <Administration token={token} /> : <Navigate to="/" replace />} />
         <Route path="/monitoring" element={<Monitoring token={token} />} />
         <Route path="/settings" element={<><Heading title="Settings" description="Manage your console preferences." /><section className="panel padded"><h2>Profile</h2><p>{user.name} · {user.email} · {user.role}</p><button className="button" onClick={toggleTheme}>Switch to {theme === 'dark' ? 'light' : 'dark'} theme</button></section></>} />
-        <Route path="/about" element={<><Heading title="About NexusQueue" description="Distributed Task Scheduling & Event Processing Platform" /><section className="panel padded"><h2>NexusQueue v1.0.0</h2><p>Project maintainer · Kaushaindra Kumar</p><div className="actions"><a className="button" href="https://github.com/kaushaindrakumar/nexusqueue">GitHub</a><a className="button" href="https://www.linkedin.com/in/kaushaindra-k-839601236">LinkedIn</a></div></section></>} />
+        <Route path="/about" element={<><Heading title="About NexusQueue" description="Distributed Task Scheduling & Event Processing Platform" /><section className="panel padded"><h2>NexusQueue v1.0.0</h2><p>Owner and maintainer · Kaushaindra Kumar</p><div className="actions"><a className="button" href="https://github.com/kaushaindrakumar">GitHub</a><a className="button" href="https://www.linkedin.com/in/kaushaindra-k-839601236">LinkedIn</a></div></section></>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes></main>
     </div>

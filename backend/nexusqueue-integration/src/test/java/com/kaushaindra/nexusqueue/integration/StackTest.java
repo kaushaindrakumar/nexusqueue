@@ -124,7 +124,9 @@ class StackTest {
     }
 
     @Test void authenticatesSchedulesExecutesAndReplaysOverRealInfrastructure() throws Exception {
-        assertThat(call("GET", "/tasks", "", null).statusCode()).isEqualTo(401);
+        var unauthorized = call("GET", "/tasks", "", null);
+        assertThat(unauthorized.statusCode()).isEqualTo(401);
+        assertThat(unauthorized.headers().firstValue("X-Correlation-ID")).isPresent();
         var first = user("first");
         var second = user("second");
         String firstToken = first.path("accessToken").asText();
@@ -232,11 +234,14 @@ class StackTest {
         boolean windows = System.getProperty("os.name").startsWith("Windows");
         var command = new ProcessBuilder(windows
                 ? List.of("cmd.exe", "/d", "/c", "npm.cmd", "run", "test:e2e")
-                : List.of("npm", "run", "test:e2e")).directory(frontend).inheritIO();
+                : List.of("npm", "run", "test:e2e")).directory(frontend).redirectErrorStream(true);
+        command.environment().put("NEXUS_E2E_ADMIN_PASSWORD", PASSWORD);
+        var browserLog = java.nio.file.Path.of("target", "browser-integration.log");
+        command.redirectOutput(browserLog.toFile());
         var process = command.start();
         try {
-            assertThat(process.waitFor(150, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
-            assertThat(process.exitValue()).isZero();
+            assertThat(process.waitFor(180, java.util.concurrent.TimeUnit.SECONDS)).isTrue();
+            assertThat(process.exitValue()).as(java.nio.file.Files.readString(browserLog)).isZero();
         } finally {
             if (process.isAlive()) process.destroyForcibly();
         }

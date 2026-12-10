@@ -1,87 +1,74 @@
 # NexusQueue
 
-**Reliable Background Processing. Built for Scale.**
+NexusQueue schedules background jobs and tracks each execution attempt. Submit a checksum, CSV analysis, or report through the console or REST API, then follow it through the queue to its result.
 
-NexusQueue runs scheduled and asynchronous jobs outside the application that submits them. The developer console tracks task state, attempts, worker availability and failure recovery. PostgreSQL holds task state and results, Kafka delivers execution events, and Redis limits authentication requests.
+**Owner and maintainer**
 
-## Console
+Kaushaindra Kumar · [GitHub](https://github.com/kaushaindrakumar) · [LinkedIn](https://www.linkedin.com/in/kaushaindra-k-839601236)
 
-The screenshots show real tasks executed in a local integration environment.
+![NexusQueue dashboard showing a completed checksum job](docs/screenshots/overview.png)
 
-![Overview showing a completed task](docs/screenshots/overview.png)
+[Mobile overview](docs/screenshots/mobile-overview.png) · [Sign-in](docs/screenshots/sign-in.png) · [Task details and attempt history](docs/screenshots/task-detail.png) · [Five-minute demo](docs/interview-guide.md#five-minute-demonstration)
 
-[Sign-in screen](docs/screenshots/sign-in.png) · [Task details and attempt history](docs/screenshots/task-detail.png)
-
-## Local setup
-
-Use Docker Engine with Compose v2, or Docker Desktop with its WSL2 backend on Windows 11. Allocate at least 4 CPU cores and 8 GiB of memory for local builds and the running stack.
-
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-env.ps1
-docker compose up --build -d
-docker compose ps
-```
-
-Open the [console](http://localhost:8080) and register an account. For administrator access, set `NEXUS_ADMIN_EMAIL` and `NEXUS_ADMIN_PASSWORD` in `.env` before the first startup. A pre-existing account keeps its current role. To enable the controlled failure handler, set `NEXUS_DEMO_ENABLED=true` before starting the API and worker. Grafana is available at [localhost:3000](http://localhost:3000) with username `admin` and the generated `NEXUS_GRAFANA_PASSWORD`.
-
-```powershell
-docker compose logs -f api worker
-docker compose up -d --scale worker=2
-docker compose down
-```
-
-## Architecture
+## How a job runs
 
 ```mermaid
 flowchart LR
-    Console[React console] --> API[Spring Boot API]
-    API --> Redis[(Redis rate limits)]
-    API --> PG[(PostgreSQL)]
-    PG --> Publisher[Transactional outbox publisher]
-    Publisher --> Kafka[Kafka priority topics]
-    Kafka --> Workers[Spring Boot workers]
-    Workers --> PG
-    Prometheus --> API
-    Prometheus --> Workers
-    Grafana --> Prometheus
+    Console[React console] -->|REST and JWT| API[Spring Boot API]
+    API -->|Authentication throttling| Redis[(Redis)]
+    API -->|Jobs, leases, attempts, outbox| DB[(PostgreSQL)]
+    DB -->|Due outbox entries| API
+    API -->|Publish execution event| Kafka[Kafka priority topics]
+    Kafka -->|Deliver event| W[Spring Boot worker]
+    W -->|Claim and persist result| DB
+    Prom[Prometheus] -->|Scrape| API
+    Prom -->|Scrape| W
+    Grafana -->|Query| Prom
 ```
 
-The Maven reactor contains `nexusqueue-common` for migrations and task execution primitives, `nexusqueue-api` for HTTP and orchestration, `nexusqueue-worker` for Kafka consumption and execution, and a profile for full-stack integration tests. The React console uses Vite, TypeScript, TanStack Query and Recharts. See [architecture](docs/architecture.md) and [reliability](docs/reliability.md) for execution sequence and lifecycle.
+PostgreSQL owns task state. The scheduler updates due jobs and inserts outbox events in one transaction. A worker claims the expected attempt in PostgreSQL before running a handler. An expired lease can trigger a retry, and a stale attempt cannot overwrite the result of a later attempt. Delivery is at least once. External side effects would require their own idempotency strategy. [Architecture](docs/architecture.md) · [Reliability](docs/reliability.md)
 
-## API example
+## Run locally
 
-Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) or consult the [API reference](docs/api-reference.md). Export an access token obtained from registration or login as `NEXUS_TOKEN`.
+Use Docker Engine with Compose, or Docker Desktop with the WSL2 backend on Windows 11. Confirm the engine is running with `docker info`.
 
 ```powershell
-$Headers = @{ Authorization = "Bearer $env:NEXUS_TOKEN"; 'Idempotency-Key' = [guid]::NewGuid().ToString() }
-$Body = @{ name = 'Checksum example'; type = 'CHECKSUM'; payload = @{ content = 'abc' }; priority = 'NORMAL'; maxAttempts = 3; timeoutSeconds = 30 } | ConvertTo-Json
-$Task = Invoke-RestMethod -Method Post -Uri 'http://localhost:8080/api/v1/tasks' -Headers $Headers -ContentType 'application/json' -Body $Body
-Invoke-RestMethod -Uri ('http://localhost:8080' + $Task.statusUrl) -Headers $Headers
+powershell -NoProfile -ExecutionPolicy Bypass -File scripts/init-env.ps1
+docker compose up --build -d --wait
+docker compose ps
 ```
 
-## Verification commands
+1. Open the [console](http://localhost:8080) and create a developer account.
+2. Submit a **Checksum** task with payload `{"content":"abc"}`. Open its details to inspect the persisted SHA-256 result and attempt history.
+3. Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) for the HTTP contract. See the [API reference](docs/api-reference.md) for headers and examples.
+
+For administrative views, set `NEXUS_ADMIN_EMAIL` and `NEXUS_ADMIN_PASSWORD` in the generated `.env` before startup. Set `NEXUS_DEMO_ENABLED=true` to enable the development-only failure simulation. Grafana is available at [localhost:3000](http://localhost:3000) with username `admin` and the generated Grafana password.
 
 ```powershell
-mvn.cmd -f backend/pom.xml verify
+docker compose logs -f api worker
+docker compose down
+```
+
+## Verify the project
+
+```powershell
+mvn.cmd -B -f backend/pom.xml -Pintegration verify
 npm.cmd --prefix frontend ci
+npm.cmd --prefix frontend run typecheck
 npm.cmd --prefix frontend run lint
 npm.cmd --prefix frontend test
 npm.cmd --prefix frontend run build
-mvn.cmd -f backend/pom.xml -Pintegration verify
+npm.cmd --prefix frontend audit
 ```
 
-The integration profile uses Testcontainers on Docker by default. PostgreSQL and Kafka can run natively with a temporary local Redis instance by setting `NEXUS_IT_REDIS_PORT`. Run browser tests with `npm.cmd --prefix frontend run test:e2e` against the Compose console with the development handler enabled. Install a Chromium browser with `npx playwright install chromium` from `frontend`, or set `NEXUS_BROWSER_CHANNEL` to an installed Chromium channel.
+The Maven integration profile uses Testcontainers by default. It also supports a real native Kafka broker, PostgreSQL, and a local Redis runtime for development verification without Docker. For Playwright against Compose, enable the failure simulation, install Chromium from `frontend` with `npx playwright install chromium`, then run `npm.cmd --prefix frontend run test:e2e`. With an existing Microsoft Edge installation, set `NEXUS_BROWSER_CHANNEL=msedge`. Supply the bootstrap administrator credentials through `NEXUS_E2E_ADMIN_EMAIL` and `NEXUS_E2E_ADMIN_PASSWORD` to include the administrator browser scenario.
 
-## Project documentation
+## Evidence and release status
 
-- [Deployment](docs/deployment.md) and [troubleshooting](docs/troubleshooting.md)
-- [Security design](docs/security.md) and [reporting](SECURITY.md)
-- [Database design](docs/database-design.md), [system design](docs/system-design.md), and [architecture decisions](docs/adr/README.md)
-- [Engineering report](docs/engineering-report.md)
-- [Benchmark procedure and results](benchmarks/results/README.md)
+- [Engineering audit](docs/engineering-report.md) and [progress](PROGRESS.md)
+- [Benchmark measurements and limitations](benchmarks/results/README.md)
+- [Source audit and Spring advisory analysis](docs/release-audit.md)
 - [Interview guide](docs/interview-guide.md) and [career profile](docs/career-profile.md)
-- [Contributing](CONTRIBUTING.md), [changelog](CHANGELOG.md), and [license](LICENSE)
+- [Deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [architecture decisions](docs/adr/README.md), [changelog](CHANGELOG.md), and [license](LICENSE)
 
-Future work includes recurring schedules, configurable retention, and additional authorized handlers.
-
-Project owner and maintainer is **Kaushaindra Kumar**. [GitHub](https://github.com/kaushaindrakumar) · [LinkedIn](https://www.linkedin.com/in/kaushaindra-k-839601236)
+The portfolio demonstrates the native local workflow. Release readiness still depends on Docker-backed verification, a supported Spring remediation path, and publishing approval.

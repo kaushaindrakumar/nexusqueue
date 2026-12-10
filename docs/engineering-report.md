@@ -1,36 +1,51 @@
-# NexusQueue engineering report
+# NexusQueue release-readiness report
 
-## Delivered
+**Audit date** December 9, 2026
 
-The repository contains independently executable Java 21 API and worker applications, versioned PostgreSQL migrations, a React and TypeScript console, and local deployment and monitoring configuration. The project owner and maintainer is Kaushaindra Kumar. The repository defaults to the MIT license.
+**Baseline** `6020b3c`
 
-The scheduler commits due-task transitions and Kafka outbox entries together. Workers claim numbered attempts atomically, execute bounded handlers, and persist results and artifacts. Retry, replay, and lease recovery keep an attempt ledger. Redis enforces throttling on registration and login. The dashboard and browser screenshots use the real application and persisted data.
+**Owner and maintainer** Kaushaindra Kumar
 
-## Verification environment
+The existing implementation was reviewed and retained. Local verification supports a recruiter demo. Public release remains gated on Docker-backed verification, Spring remediation, and publishing approval.
 
-The Windows host provides Java, Maven and Node. Docker Engine and WSL2 were unavailable. A standalone, checksum-verified Compose CLI validated the eight-service configuration without starting containers. Java and browser verification used native PostgreSQL and a real KRaft Kafka broker in the test harness, a temporary loopback Redis runtime and a packaged worker process. This environment exercises the API contracts and worker behavior, while the Compose image builds, startup, Prometheus scrapes and Grafana provisioning still require a Docker-capable host.
-
-## Verification results
+## Verification
 
 | Check | Result |
 | --- | --- |
-| Maven compilation and packaging | Passed for API and worker |
-| Java handler and PostgreSQL tests | 9 passed |
-| Java full-stack profile | 1 scenario passed with real HTTP, Redis, Kafka, PostgreSQL and a packaged worker |
-| Frontend checks | TypeScript, production build and ESLint passed. All 5 Vitest tests passed. |
-| Browser end-to-end | 2 Playwright workflows passed in Microsoft Edge. The run exercised sign-in, task submission, persisted results, controlled retries, dead-letter replay, light theme and mobile navigation. |
-| Reliability | Verified concurrent claims, Kafka redelivery, duplicate submissions, atomic outbox rollback, and recovery from a forced worker stop. |
-| Compose configuration | The standalone Compose CLI accepted the file and resolved all eight services. |
-| Dependency and secret checks | npm audit reported zero findings. The Trivy high/critical scan reported zero possible secrets and two Spring MVC dependency advisories after version updates. |
-| Smoke benchmark | 20 of 20 mixed-priority jobs completed. Observed p95 submission latency was 30.77 ms. See [results](../benchmarks/results/README.md). |
+| Java compilation and packaging | Passed for API and worker. |
+| Backend tests | 9 handler and database tests passed. |
+| Native integration | 1 full-stack scenario passed using a real PostgreSQL server, Kafka KRaft broker, Redis instance and packaged worker. It covered Redis rate limiting, role checks, the correlation header on rejected requests, Kafka redelivery and recovery after a forced worker stop. |
+| Frontend | TypeScript, ESLint and production build passed. All 5 Vitest tests passed. |
+| Browser and responsiveness | All 4 Playwright scenarios passed in Microsoft Edge, including desktop at 1440 px and mobile at 400 px. See the coverage below. |
+| Docker and WSL2 | The WSL command reported no installed distributions and Docker Engine/Desktop was unavailable. The checksum-verified standalone Compose CLI accepted all eight services. |
+| Dependency and repository scan | npm audit found zero findings. Trivy reported zero secret findings and two Spring MVC dependency advisories. The baseline commit contains a non-noreply author address. The audit commit uses the confirmed GitHub no-reply address. No matching credential signatures or machine-specific home paths were found in the examined tracked files. |
 
-## Remaining release work
+## UI coverage and screenshots
 
-- Run GitHub Actions and the Compose image build and smoke tests on a Docker-capable runner.
-- Resolve or formally evaluate the Spring MVC findings on the public Spring Boot 3.5 line. The project uses JSON REST and polling. The advisories describe configurations involving XSLT-based view rendering and server-sent view fragments, which the application does not configure. A patched 6.2 release requires enterprise access, while a supported open-source upgrade changes the requested Boot major version. [Spring advisory CVE-2026-47884](https://spring.io/security/cve-2026-47884/) · [Spring advisory CVE-2026-47890](https://spring.io/security/cve-2026-47890/)
-- Run sustained traffic and multiple worker replicas on the Compose topology. Measure CPU, memory, and recovery durations under load.
-- The deployment topology uses one broker and one database. External effects need independent deduplication, running jobs use timeout and lease recovery, and the initial implementation retains artifacts and history in PostgreSQL. Recurring cron schedules and optional orchestration features are deferred.
+Browser scenarios exercised registration, sign-in, task creation, scheduled cancellation, report download, result and attempt history, the dashboard time range, search, status, priority and handler filters, sorting, pagination disabled states, mobile navigation, theme settings, the dead-letter empty state, the monitoring view and Grafana link, maintainer links, logout, worker inventory, role changes and audit history. Retry, idempotency and dead-letter replay also passed through the HTTP API. External Grafana reachability and every edge case of every control remain outside this local run.
 
-## Local setup
+- [Desktop overview](screenshots/overview.png)
+- [Mobile overview](screenshots/mobile-overview.png)
+- [Sign-in](screenshots/sign-in.png)
+- [Completed task and attempts](screenshots/task-detail.png)
 
-Follow the [README](../README.md) to generate environment secrets and start the stack. See the [deployment guide](deployment.md) for worker scaling, service health and migration guidance.
+The screenshots came from the running native test stack with synthetic test-account and task data. They were visually reviewed. At mobile width, the recent tasks table scrolls horizontally within its card.
+
+## Findings and release gates
+
+- Administrator changes now lock both account rows and recheck the actor inside the transaction. The integration suite checked role boundaries and the browser exercised an administrator role update. The two-administrator race was reviewed against the SQL locking sequence.
+- The required Spring MVC features in the two advisories are absent from the application configuration. The scanner still reports both dependency findings. A same-line patched build requires enterprise access. A public Boot 4 migration requires its own full verification. [Source review and official advisories](release-audit.md)
+- PostgreSQL, Kafka, Redis, API, worker and frontend passed natively. Their container startup and health checks, the Docker-backed Testcontainers path, Prometheus scraping, Grafana provisioning, and GitHub Actions execution remain pending.
+- GitHub profile references were checked against the public maintainer profile. LinkedIn uses the supplied profile URL consistently. The profile could not be independently viewed during this audit. Review Git author metadata before public publication, with any history changes handled separately.
+
+## Benchmark
+
+See [measurements and workload boundaries](../benchmarks/results/README.md). The audit run completed 20 of 20 jobs with no failures and a submission p95 of 37.01 ms. The run measures a 20-job native local workload with two submitting clients, one worker, and completion observed by HTTP polling. It does not establish sustained capacity or production performance.
+
+## Recommended publication order
+
+1. On a Docker-capable runner, run the Compose and Testcontainers workflows and check all eight services, including the live Grafana dashboard.
+2. Validate a supported Spring remediation and rerun the security gate.
+3. Review author privacy and confirm the remote and public profile links. Obtain approval before any push or `v1.0.0` release.
+
+Setup commands and portfolio material are in the [README](../README.md).

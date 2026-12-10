@@ -16,11 +16,18 @@ A worker claims the expected attempt in PostgreSQL before running an approved ha
 
 ## Five-minute demonstration
 
-1. Sign in and inspect the overview. Explain the time range and real task counts.
-2. Submit a checksum task with the string `abc`. Open the details and compare the SHA-256 result and attempt.
-3. Submit a JSON report. Download its artifact and show the persisted output.
-4. Use development failure simulation with one failure and two attempts. Watch retrying and completion.
-5. Use one allowed attempt to demonstrate dead lettering. Replay it and inspect how attempt history remains available.
+**Before the interview.** Start a verified local stack. Enable the development failure handler for both the API and worker. Prepare a developer account and a scheduled or previously completed task so the overview has real data.
+
+| Time | Show | Explain |
+| --- | --- | --- |
+| 0:00–0:40 | Sign in and open Overview. | The counts come from PostgreSQL through the API. Workers are separate processes. |
+| 0:40–1:45 | Submit a checksum with the content abc. Inspect the hash and numbered attempt. | The API persists the job. Scheduling commits the outbox and queued state together. Kafka delivers an execution event. |
+| 1:45–2:25 | Use Task Explorer filters. Open a JSON report result and its artifact if prepared. | The browser reads task and artifact endpoints. The API enforces task ownership. |
+| 2:25–3:35 | Enable one simulated failure and allow two attempts. Watch the status and inspect attempts. | The first failure schedules a retry. The worker claims the expected attempt rather than trusting Kafka delivery alone. |
+| 3:35–4:30 | Submit a one-attempt simulated failure and demonstrate the dead-letter queue with a prepared record. | Replay opens another bounded execution cycle and preserves previous attempts. |
+| 4:30–5:00 | Show the architecture and test results. | Explain at-least-once delivery, lease recovery, and the limits of the native smoke benchmark. |
+
+If the live stack is unavailable, use the [captured console screenshots](../README.md) and [verification report](engineering-report.md). Identify the demo environment and report the Docker and Spring release gates.
 
 ## Questions and answers
 
