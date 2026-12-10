@@ -2,6 +2,9 @@
 
 ## Unreleased · v1.0.0
 
+- Record the Docker-backed release regression, restart and monitoring checks, controlled benchmark, and runtime image findings.
+- Refresh the dashboard, mobile, sign-in, and task-detail screenshots from the live Compose stack.
+
 - Update the release candidate to Spring Boot 4.1.3 and Spring Framework 7.0.11 for CVE-2026-47884 and CVE-2026-47890.
 - Preserve request fingerprints from the previous release baseline and verify Swagger, application health, and metrics endpoints.
 - Add a CI check for both Prometheus scrape jobs and the provisioned Grafana dashboard.

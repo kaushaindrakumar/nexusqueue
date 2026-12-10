@@ -71,4 +71,4 @@ The Maven integration profile uses Testcontainers by default. It also supports a
 - [Interview guide](docs/interview-guide.md) and [career profile](docs/career-profile.md)
 - [Deployment](docs/deployment.md), [troubleshooting](docs/troubleshooting.md), [security](docs/security.md), [architecture decisions](docs/adr/README.md), [changelog](CHANGELOG.md), and [license](LICENSE)
 
-The portfolio demonstrates the native local workflow. The Boot 4 candidate passed native regression, a Prometheus and Grafana smoke test, and the dependency scan. Public release still requires Docker-backed verification, a review of the historical Git author address, and publishing approval.
+The portfolio demonstrates the native local workflow. The Boot 4 candidate passed both native and Docker-backed regression. The screenshots above were captured through the Compose frontend. Public release remains gated on runtime image findings, the historical Git author address review, and publishing approval.

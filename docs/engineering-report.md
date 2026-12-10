@@ -6,7 +6,7 @@
 
 **Owner and maintainer** Kaushaindra Kumar
 
-The existing implementation was reviewed and retained. Local verification supports a recruiter demo. The local Boot 4 candidate passed native regression. Public release still requires Docker-backed verification, Git author privacy review, and publishing approval.
+The existing implementation was reviewed and retained. Local verification supports a recruiter demo. The local Boot 4 candidate passed native regression. Docker-backed verification passed. Publication remains gated by runtime image findings, Git author privacy review, and publishing approval.
 
 ## Spring Boot 4 candidate
 
@@ -20,6 +20,36 @@ On December 10 the separate branch evaluated Spring Boot 4.1.3, Spring Framework
 | Native monitoring | Prometheus 3.5.1 scraped both management endpoints. Grafana 12.3.8 returned both targets as up through the provisioned Prometheus data source and loaded the provisioned NexusQueue dashboard. The smoke test used temporary loopback targets and local provisioning paths. |
 | Compose and CI | The standalone CLI validated all eight service definitions. actionlint passed. Container startup and the Docker-backed GitHub Actions run remain unverified. |
 | Git author metadata | The initial commit retains a non-no-reply address. The prior audit commit and the candidate use the maintainer's GitHub no-reply identity. |
+
+## Docker release validation
+
+Docker Engine 29.10.1, Compose 5.8.1, and the desktop-linux context ran the isolated stack on WSL2 with 20 logical CPUs and 7.611 GiB of Docker memory.
+
+| Check | Observed result |
+| --- | --- |
+| Compose | All eight services built or pulled and reported healthy. PostgreSQL and Redis probes passed, and Kafka listed the four application task topics. Swagger was available through nginx. |
+| Regression | Maven passed 9 tests and 1 Docker-backed integration scenario. Clean npm install, type checking, ESLint, production build, 5 Vitest tests, and 4 Playwright scenarios against nginx passed. |
+| Networking and monitoring | Grafana queried both API and worker scrape targets through its provisioned Prometheus data source. The provisioned dashboard loaded before and after restart. |
+| Persistence and recovery | PostgreSQL retained a completed task, Kafka retained partition offsets, and Prometheus retained both pre-restart scrape series. A fresh post-restart task completed with the expected SHA-256 result. |
+| Workload | 100 of 100 checksums completed with four clients and one worker deployment. Submission p95 was 36.46 ms and observed completion p95 was 2,456.24 ms. See [benchmark evidence](../benchmarks/results/README.md). |
+| Repository and CI | The source and dependency scan reported zero findings, npm audit reported zero, and actionlint passed. Local execution covered the workflow commands. Hosted GitHub Actions execution remains pending. |
+
+### Runtime image security
+
+Trivy 0.69.3 scanned the eight deployed image filesystems at all severities. The repository scan was clean, while the images reported 24 critical and 414 high findings when counted per image. The same advisory can occur in several images or packages. The scanner count does not establish exploitability in the running service. No image secret findings were reported. [Scan summary and high/critical details](docker-image-scan-2026-12-10.json)
+
+| Service | Critical | High | Medium | Low | Other | Secrets |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| postgres | 1 | 58 | 52 | 16 | 6 | 0 |
+| kafka | 6 | 71 | 103 | 68 | 0 | 0 |
+| redis | 4 | 66 | 88 | 21 | 6 | 0 |
+| api | 0 | 3 | 89 | 15 | 0 | 0 |
+| worker | 0 | 3 | 89 | 15 | 0 | 0 |
+| frontend | 9 | 95 | 129 | 110 | 2 | 0 |
+| prometheus | 2 | 51 | 49 | 6 | 9 | 0 |
+| grafana | 2 | 67 | 84 | 86 | 11 | 0 |
+
+Docker stats sampled the release containers approximately every five seconds across startup, browser tests, the workload, restart, and security scanning. The highest sampled per-container CPU was 216.19% (api), where 100% represents one logical CPU. The highest sampled per-container memory was 521 MiB (api). These are observed peaks across the validation window. The brief benchmark is shorter than a full sampling interval. [Per-service observations](../benchmarks/results/docker-resources-2026-12-10.json)
 
 ## December 9 baseline verification
 
@@ -42,13 +72,13 @@ Browser scenarios exercised registration, sign-in, task creation, scheduled canc
 - [Sign-in](screenshots/sign-in.png)
 - [Completed task and attempts](screenshots/task-detail.png)
 
-The screenshots came from the running native test stack with synthetic test-account and task data. They were visually reviewed. At mobile width, the recent tasks table scrolls horizontally within its card.
+The screenshots came from the running Docker Compose stack with synthetic test-account and task data. They were visually reviewed. At mobile width, the recent tasks table scrolls horizontally within its card.
 
 ## Findings and release gates
 
 - Administrator changes now lock both account rows and recheck the actor inside the transaction. The integration suite checked role boundaries and the browser exercised an administrator role update. The two-administrator race was reviewed against the SQL locking sequence.
 - The Boot 3 baseline remains affected by the two Spring MVC dependency findings. The verified Boot 4 candidate uses the public patched Framework train. [Source review and official advisories](release-audit.md)
-- PostgreSQL, Kafka, Redis, API, worker and frontend passed natively. The native Prometheus and Grafana smoke passed. Compose container startup, health checks, DNS discovery and provisioning mounts, Docker-backed Testcontainers, and GitHub Actions execution remain pending.
+- PostgreSQL, Kafka, Redis, API, worker and frontend passed natively. Both the native and Docker-backed checks passed, including Compose health, monitoring, and the Testcontainers integration. Hosted GitHub Actions execution remains pending.
 - GitHub profile references were checked against the public maintainer profile. LinkedIn uses the supplied profile URL consistently. The profile could not be independently viewed during this audit. Review Git author metadata before public publication, with any history changes handled separately.
 
 ## Benchmark
@@ -57,8 +87,8 @@ See [measurements and workload boundaries](../benchmarks/results/README.md). The
 
 ## Recommended publication order
 
-1. On a Docker-capable runner, run the Compose and Testcontainers workflows and check all eight services, including the live Grafana dashboard.
-2. Run the unchanged security gate on the Docker-backed CI runner before accepting the Boot 4 candidate.
+1. Resolve the high and critical runtime image findings and rerun the image scan, integration suite, and Compose smoke checks.
+2. Confirm the hosted CI result at the approved destination before accepting the release.
 3. Review author privacy and confirm the remote and public profile links. Obtain approval before any push or `v1.0.0` release.
 
 Setup commands and portfolio material are in the [README](../README.md).

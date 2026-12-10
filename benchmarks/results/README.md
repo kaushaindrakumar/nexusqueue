@@ -24,3 +24,16 @@ Use `--concurrency 1` for sequential submission and `--retries 1` against a deve
 The final audit reran the same 20-job mixed-priority workload. It accepted and completed all 20 jobs with zero submission or terminal errors. The client observed 140.14 submissions/s and 16.88 completions/s in this short run. Submission latency was 7.41 / 37.01 / 37.24 ms at p50 / p95 / p99. Observed completion latency was 691.66 / 1,048.65 / 1,050.83 ms. [Raw audit run](native-audit-2026-12-09.json)
 
 These measurements are single-host smoke samples. At 20 observations p95 and p99 describe a few individual jobs. The completion stopwatch includes post-submission polling. Submission rate measures the short request burst, while completion rate includes scheduling and observation time. Differences between runs do not establish a performance improvement.
+
+## Docker release validation
+
+On December 10, 2026, Docker Engine 29.10.1 and Compose 5.8.1 ran the eight-service stack on a Windows 11 WSL2 host with 20 logical CPUs and 7.611 GiB available to Docker. Four clients submitted 100 checksum jobs across the three priorities to one worker deployment. All 100 were accepted and completed. The run returned zero submission errors, failed tasks, or pending tasks.
+
+| Measurement | Observed |
+| --- | ---: |
+| Submission burst | 213.86 requests/s |
+| Observed completion | 34.00 tasks/s |
+| Submission latency p50 / p95 / p99 | 12.17 / 36.46 / 78.50 ms |
+| Observed completion latency p50 / p95 / p99 | 2,220.59 / 2,456.24 / 2,482.39 ms |
+
+The timing includes status polling and reflects a short local burst on one worker. It does not establish production capacity or sustained throughput. [Raw Docker run](docker-release-2026-12-10.json)

@@ -29,7 +29,7 @@ The local candidate uses Spring Boot 4.1.3, Spring Framework 7.0.11, and springd
 
 ## Publishing checklist
 
-- Use a Docker-capable runner to build from a fresh checkout, confirm every service is healthy, submit a job at the nginx entry point, and check Prometheus targets and the Grafana dashboard.
+- The local Compose build, health checks, nginx task flow, and monitoring checks passed. Resolve the runtime image scan findings before publishing. [Docker evidence](engineering-report.md#docker-release-validation)
 - Run the Docker-backed suite and dependency gate against the verified Boot 4 candidate before changing the release baseline.
 - Review visible Git author metadata and use a GitHub no-reply identity if appropriate. Confirm the public repository coordinates and maintainer links.
 - Request approval before pushing the repository or creating a release.

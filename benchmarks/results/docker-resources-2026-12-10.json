@@ -1,0 +1,55 @@
+{
+  "start_utc": "2026-12-10T11:06:43.0377320+00:00",
+  "end_utc": "2026-12-10T11:09:50.1161443+00:00",
+  "sample_interval_description": "Docker stats sampled about every five seconds",
+  "services": [
+    {
+      "service": "api",
+      "samples": 30,
+      "peak_cpu_percent": 216.19,
+      "peak_memory_mib": 521.0
+    },
+    {
+      "service": "frontend",
+      "samples": 28,
+      "peak_cpu_percent": 2.75,
+      "peak_memory_mib": 20.67
+    },
+    {
+      "service": "grafana",
+      "samples": 30,
+      "peak_cpu_percent": 22.82,
+      "peak_memory_mib": 111.2
+    },
+    {
+      "service": "kafka",
+      "samples": 31,
+      "peak_cpu_percent": 194.9,
+      "peak_memory_mib": 443.4
+    },
+    {
+      "service": "postgres",
+      "samples": 31,
+      "peak_cpu_percent": 14.59,
+      "peak_memory_mib": 74.68
+    },
+    {
+      "service": "prometheus",
+      "samples": 31,
+      "peak_cpu_percent": 5.57,
+      "peak_memory_mib": 51.09
+    },
+    {
+      "service": "redis",
+      "samples": 31,
+      "peak_cpu_percent": 3.66,
+      "peak_memory_mib": 5.55
+    },
+    {
+      "service": "worker",
+      "samples": 28,
+      "peak_cpu_percent": 76.7,
+      "peak_memory_mib": 313.8
+    }
+  ]
+}

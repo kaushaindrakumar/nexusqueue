@@ -20,8 +20,16 @@ Kaushaindra Kumar · [GitHub](https://github.com/kaushaindrakumar) · [LinkedIn]
 - Verified native Prometheus scraping for API and worker and checked Grafana provisioning and queries using the pinned binaries with temporary loopback configuration.
 - Validated all eight Compose definitions with the standalone Compose CLI and checked the GitHub Actions workflow with actionlint.
 
+## December 10, 2026 · Docker release validation
+
+- Built and started all eight Compose services on Docker Desktop. Each passed its configured health check.
+- Passed 9 Java handler and persistence tests, 1 Docker-backed integration scenario, 5 Vitest tests, and 4 Playwright scenarios against nginx. Passed the frontend CI commands and actionlint.
+- Confirmed PostgreSQL task data, Kafka offsets, and Prometheus scrape history survived restarts. A fresh checksum job completed after the restart, and Grafana resolved both Prometheus targets through the provisioned data source.
+- Completed the 100-task benchmark and refreshed four screenshots from the live Compose application.
+- Scanned all eight images. Zero secrets were detected. Critical and high image findings keep public release blocked. See the engineering report for the counts and resource samples.
+
 ## Release gates
 
-1. Verify all eight Compose services and the GitHub Actions workflow on a Docker-capable runner.
-2. Confirm collector and container behavior on the Docker-capable runner before accepting the candidate into the release branch.
+1. Resolve the runtime image findings and rerun the image scan and Compose checks.
+2. Run GitHub Actions on the approved destination after publication is authorized.
 3. Review commit identity visibility and obtain approval before publishing or tagging `v1.0.0`.
