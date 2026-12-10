@@ -8,7 +8,9 @@ x-runtime: &runtime
   NEXUS_MANAGEMENT_PORT: 9090
 services:
   postgres:
-    image: postgres:16.15-alpine
+    build:
+      context: infrastructure/images
+      dockerfile: Dockerfile.postgres
     environment:
       POSTGRES_DB: nexusqueue
       POSTGRES_USER: nexusqueue
@@ -23,7 +25,12 @@ services:
       retries: 20
       start_period: 15s
   kafka:
-    image: apache/kafka:4.1.2
+    build:
+      context: infrastructure/images
+      dockerfile: Dockerfile.alpine-runtime
+      args:
+        BASE_IMAGE: apache/kafka:4.3.2
+        RUNTIME_USER: appuser
     environment:
       CLUSTER_ID: MkU3OEVBNTcwNTJENDM2Qk
       KAFKA_NODE_ID: 1
@@ -50,7 +57,12 @@ services:
       retries: 20
       start_period: 15s
   redis:
-    image: redis:7.4.8-alpine
+    build:
+      context: infrastructure/images
+      dockerfile: Dockerfile.alpine-runtime
+      args:
+        BASE_IMAGE: redis:7.4.12-alpine
+        RUNTIME_USER: root
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -132,7 +144,12 @@ services:
       retries: 20
       start_period: 15s
   grafana:
-    image: grafana/grafana:12.3.8
+    build:
+      context: infrastructure/images
+      dockerfile: Dockerfile.alpine-runtime
+      args:
+        BASE_IMAGE: grafana/grafana:12.4.17
+        RUNTIME_USER: 472
     restart: unless-stopped
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${NEXUS_GRAFANA_PASSWORD:?Grafana password required}

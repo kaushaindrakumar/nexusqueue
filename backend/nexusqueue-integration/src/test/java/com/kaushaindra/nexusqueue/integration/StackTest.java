@@ -60,9 +60,9 @@ class StackTest {
             redisHost = "127.0.0.1";
             redisPort = Integer.parseInt(nativeRedisPort);
         } else {
-            postgres = new PostgreSQLContainer("postgres:16.15-alpine");
-            kafka = new KafkaContainer("apache/kafka:4.1.2");
-            redis = new GenericContainer<>("redis:7.4.8-alpine").withExposedPorts(6379);
+            postgres = new PostgreSQLContainer("postgres:16.16-alpine");
+            kafka = new KafkaContainer("apache/kafka:4.3.2");
+            redis = new GenericContainer<>("redis:7.4.12-alpine").withExposedPorts(6379);
             Startables.deepStart(postgres, kafka, redis).join();
             jdbc = postgres.getJdbcUrl();
             dbUser = postgres.getUsername();

@@ -1,0 +1,12 @@
+FROM golang:1.26.10-alpine3.24 AS gosu
+ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu.tar.gz
+WORKDIR /src
+RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 \
+    && mkdir /out \
+    && CGO_ENABLED=0 GOTOOLCHAIN=local go build -mod=readonly -trimpath -ldflags="-s -w -X main.Version=1.20" -o /out/gosu . \
+    && cp LICENSE /out/gosu-LICENSE \
+    && /out/gosu --version
+
+FROM postgres:16.16-alpine
+COPY --from=gosu /out/gosu /usr/local/bin/gosu
+COPY --from=gosu /out/gosu-LICENSE /usr/local/share/licenses/gosu/LICENSE
