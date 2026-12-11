@@ -32,7 +32,9 @@ The three highs are in Grafana's compiled server binary. Both Grafana 12.4.17 an
 | CVE-2026-28377 | Tempo's status configuration endpoint can disclose an S3 server-side encryption customer key when that storage feature is configured. NexusQueue runs no Tempo server or S3 trace backend, so the advisory's exposure conditions are absent from the supplied configuration. [Vendor advisory](https://grafana.com/security/security-advisories/cve-2026-28377/) |
 | CVE-2026-137181 | OpenFGA can produce incorrect authorization decisions under the advisory's evaluation timeout and caching conditions. The stack has no standalone OpenFGA service. Reachability through Grafana's embedded authorization code remains unverified. Grafana's loopback binding and login limit exposure while the dependency remains affected. [Upstream advisory](https://github.com/openfga/openfga/security/advisories/GHSA-637h-v79h-mvqf) |
 
-The zero-critical and zero-high image gate remains open. Rescan a supported Grafana image after it incorporates upstream fixes and repeat the Grafana provisioning and Prometheus checks.
+The seven default runtime images pass the release image gate with zero critical findings, zero highs and zero image secret detections. The table includes optional Grafana for transparency. Keep its `monitoring` profile off public interfaces. Rescan a supported Grafana image after it incorporates upstream fixes and repeat the provisioning checks.
+
+The default smoke test matched all seven running image IDs to the recorded scans. With Grafana stopped and its password unset, the frontend and Swagger loaded, the authenticated checksum task completed, and Prometheus directly reported both API and worker scrape targets up. The optional profile refused to start without a password. With the password set it bound to loopback and returned the provisioned dashboard and both live scrape targets. The isolated Grafana container was then stopped and its volume was retained.
 
 ## Targeted verification
 

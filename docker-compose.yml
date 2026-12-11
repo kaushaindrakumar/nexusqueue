@@ -144,6 +144,7 @@ services:
       retries: 20
       start_period: 15s
   grafana:
+    profiles: [monitoring]
     build:
       context: infrastructure/images
       dockerfile: Dockerfile.alpine-runtime
@@ -152,7 +153,8 @@ services:
         RUNTIME_USER: 472
     restart: unless-stopped
     environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${NEXUS_GRAFANA_PASSWORD:?Grafana password required}
+      GF_SECURITY_ADMIN_PASSWORD: ${NEXUS_GRAFANA_PASSWORD:-}
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
       GF_USERS_ALLOW_SIGN_UP: "false"
     ports:
       - "127.0.0.1:3000:3000"
@@ -160,6 +162,15 @@ services:
       - grafana:/var/lib/grafana
       - ./infrastructure/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./infrastructure/grafana/dashboards:/var/lib/nexusqueue-dashboards:ro
+    entrypoint:
+      - /bin/sh
+      - -ec
+      - |
+        if [ -z "$$GF_SECURITY_ADMIN_PASSWORD" ]; then
+          echo "Set NEXUS_GRAFANA_PASSWORD before enabling Grafana." >&2
+          exit 1
+        fi
+        exec /run.sh
     depends_on:
       prometheus: { condition: service_healthy }
     healthcheck:

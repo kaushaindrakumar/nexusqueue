@@ -30,6 +30,6 @@ Kaushaindra Kumar · [GitHub](https://github.com/kaushaindrakumar) · [LinkedIn]
 
 ## Release gates
 
-1. Recheck Grafana when a supported image ships fixes for its three remaining high findings. The isolated Compose checks passed and the image rescan found zero critical findings. See the [runtime image remediation report](docs/runtime-image-remediation.md).
+1. The seven-image default release gate passed with zero critical, high and secret findings. The isolated smoke test passed without Grafana or a Grafana password. The optional loopback profile passed dashboard provisioning and retains three tracked highs. See the [runtime image remediation report](docs/runtime-image-remediation.md).
 2. Run GitHub Actions on the approved destination after publication is authorized.
 3. Review commit identity visibility and obtain approval before publishing or tagging `v1.0.0`.

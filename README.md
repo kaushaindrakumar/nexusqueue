@@ -23,7 +23,7 @@ flowchart LR
     W -->|Claim and persist result| DB
     Prom[Prometheus] -->|Scrape| API
     Prom -->|Scrape| W
-    Grafana -->|Query| Prom
+    Grafana[Optional Grafana] -.->|Query| Prom
 ```
 
 PostgreSQL owns task state. The scheduler updates due jobs and inserts outbox events in one transaction. A worker claims the expected attempt in PostgreSQL before running a handler. An expired lease can trigger a retry, and a stale attempt cannot overwrite the result of a later attempt. Delivery is at least once. External side effects would require their own idempotency strategy. [Architecture](docs/architecture.md) · [Reliability](docs/reliability.md)
@@ -42,12 +42,24 @@ docker compose ps
 2. Submit a **Checksum** task with payload `{"content":"abc"}`. Open its details to inspect the persisted SHA-256 result and attempt history.
 3. Open [Swagger UI](http://localhost:8080/swagger-ui/index.html) for the HTTP contract. See the [API reference](docs/api-reference.md) for headers and examples.
 
-For administrative views, set `NEXUS_ADMIN_EMAIL` and `NEXUS_ADMIN_PASSWORD` in the generated `.env` before startup. Set `NEXUS_DEMO_ENABLED=true` to enable the development-only failure simulation. Grafana is available at [localhost:3000](http://localhost:3000) with username `admin` and the generated Grafana password.
+For administrative views, set `NEXUS_ADMIN_EMAIL` and `NEXUS_ADMIN_PASSWORD` in the generated `.env` before startup. Set `NEXUS_DEMO_ENABLED=true` to enable the development-only failure simulation.
 
 ```powershell
 docker compose logs -f api worker
 docker compose down
 ```
+
+## Optional Grafana dashboard
+
+Prometheus runs and scrapes the API and worker in the default stack. To open the provisioned Grafana dashboard on a trusted development machine, keep a unique `NEXUS_GRAFANA_PASSWORD` in `.env` and run:
+
+```powershell
+docker compose --profile monitoring up --build -d --wait grafana
+```
+
+Sign in at [localhost:3000](http://localhost:3000) as `admin` with the generated password. For an existing volume, use its configured administrator password. Grafana listens on host loopback. Keep it off public interfaces and reverse proxies while the three bundled high-severity findings remain open. See the [security policy](SECURITY.md#runtime-images-and-optional-grafana).
+
+To return to the default stack, including after upgrading from a version that started Grafana automatically, run `docker compose --profile monitoring stop grafana`. The dashboard provisioning and named volume are preserved. Use `docker compose --profile monitoring down` to stop the entire project when the profile is active.
 
 ## Verify the project
 

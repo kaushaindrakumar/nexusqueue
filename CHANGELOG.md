@@ -2,6 +2,9 @@
 
 ## Unreleased · v1.0.0
 
+- Keep Prometheus in the seven-service default stack and make Grafana an opt-in, loopback-only monitoring profile with the existing provisioned dashboard.
+- Verify zero critical, high and secret findings across the seven default runtime images. Track three unresolved highs separately in the optional Grafana image.
+
 - Record the Docker-backed release regression, restart and monitoring checks, controlled benchmark, and runtime image findings.
 - Refresh the dashboard, mobile, sign-in, and task-detail screenshots from the live Compose stack.
 
