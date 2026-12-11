@@ -87,7 +87,7 @@ See [measurements and workload boundaries](../benchmarks/results/README.md). The
 
 ## Recommended publication order
 
-1. Resolve the high and critical runtime image findings and rerun the image scan, integration suite, and Compose smoke checks.
+1. Clear the three remaining Grafana high findings when a supported image incorporates the fixes. The follow-up scan found zero critical findings and the targeted integration and Compose checks passed. See the [runtime image remediation report](runtime-image-remediation.md).
 2. Confirm the hosted CI result at the approved destination before accepting the release.
 3. Review author privacy and confirm the remote and public profile links. Obtain approval before any push or `v1.0.0` release.
 

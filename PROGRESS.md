@@ -30,6 +30,6 @@ Kaushaindra Kumar · [GitHub](https://github.com/kaushaindrakumar) · [LinkedIn]
 
 ## Release gates
 
-1. Resolve the runtime image findings and rerun the image scan and Compose checks.
+1. Recheck Grafana when a supported image ships fixes for its three remaining high findings. The isolated Compose checks passed and the image rescan found zero critical findings. See the [runtime image remediation report](docs/runtime-image-remediation.md).
 2. Run GitHub Actions on the approved destination after publication is authorized.
 3. Review commit identity visibility and obtain approval before publishing or tagging `v1.0.0`.

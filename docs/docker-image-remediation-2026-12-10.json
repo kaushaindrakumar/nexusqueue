@@ -1,0 +1,120 @@
+[
+  {
+    "service": "postgres",
+    "image": "nexusqueue-image-remediation-postgres",
+    "image_id": "sha256:cc274382bc9bd4e1924c54b1ed286549ef50083bd887fd605878cb1862d074ef",
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 0,
+    "other": 7,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "kafka",
+    "image": "nexusqueue-image-remediation-kafka",
+    "image_id": "sha256:b532eb62b35610d56d3c9e3370037d3926d75c141052d4b1eac2eb70c97aa5b9",
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "other": 0,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "redis",
+    "image": "nexusqueue-image-remediation-redis",
+    "image_id": "sha256:00c755ceb443c880a3c75b5834503062a96595100d65fa394bac6e5d09da885d",
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "other": 0,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "api",
+    "image": "nexusqueue-image-remediation-api",
+    "image_id": "sha256:7483d73faedaec64b83aebd81b990eba622dc6aa8e722d8a2e4adbee5420334f",
+    "critical": 0,
+    "high": 0,
+    "medium": 74,
+    "low": 15,
+    "other": 0,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "worker",
+    "image": "nexusqueue-image-remediation-worker",
+    "image_id": "sha256:4a7d69f6750e48141ddcb1a9dec9ff7070d70217b0b41a87af905e072bf31d06",
+    "critical": 0,
+    "high": 0,
+    "medium": 74,
+    "low": 15,
+    "other": 0,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "frontend",
+    "image": "nexusqueue-image-remediation-frontend",
+    "image_id": "sha256:5be084029f7d2400d089c632652db4eb621a892421146d650518f5b7c50fe595",
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "other": 0,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "prometheus",
+    "image": "prom/prometheus:v3.13.7",
+    "image_id": "sha256:51c6c8c4b7866c76507995b1a16559e32ea8e96a75f77aba60d681ff40a973b9",
+    "critical": 0,
+    "high": 0,
+    "medium": 0,
+    "low": 0,
+    "other": 9,
+    "secrets": 0,
+    "critical_and_high_findings": []
+  },
+  {
+    "service": "grafana",
+    "image": "nexusqueue-image-remediation-grafana",
+    "image_id": "sha256:94fd29524d89c24e75211f960284a409ac2b89474bfb2986fba71d159e325fff",
+    "critical": 0,
+    "high": 3,
+    "medium": 0,
+    "low": 0,
+    "other": 9,
+    "secrets": 0,
+    "critical_and_high_findings": [
+      {
+        "id": "CVE-2026-137181",
+        "severity": "HIGH",
+        "package": "github.com/openfga/openfga",
+        "installed": "v1.18.3",
+        "fixed": "1.23.0"
+      },
+      {
+        "id": "CVE-2026-21728",
+        "severity": "HIGH",
+        "package": "github.com/grafana/tempo",
+        "installed": "v1.5.1-0.20260427112133-525d1bab07e0",
+        "fixed": "2.8.4, 2.9.2, 2.10.2"
+      },
+      {
+        "id": "CVE-2026-28377",
+        "severity": "HIGH",
+        "package": "github.com/grafana/tempo",
+        "installed": "v1.5.1-0.20260427112133-525d1bab07e0",
+        "fixed": "2.10.3"
+      }
+    ]
+  }
+]
